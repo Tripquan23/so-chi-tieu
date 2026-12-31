@@ -1,5 +1,5 @@
 // Offline support: keep the app itself and its fonts/libraries in a cache.
-const CACHE = 'so-chi-tieu-v1';
+const CACHE = 'so-chi-tieu-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './xlsx.full.min.js'];
 
 self.addEventListener('install', e => {

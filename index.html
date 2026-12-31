@@ -118,6 +118,7 @@ dialog::backdrop{background:#000a}
 .stmt .mini{height:5px;border-radius:3px;margin-top:4px;background:var(--soft)}
 .stmt .mini i{display:block;height:100%;border-radius:3px}
 .stmt .pos{color:var(--ok)}.stmt .neg{color:var(--warn)}
+.alarm[hidden]{display:none}
 .alarm{margin-top:12px;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px}
 .alarm svg{flex:none}
 .alarm.warn{background:#ffd36b;color:#3a2a00}
@@ -254,7 +255,7 @@ dialog::backdrop{background:#000a}
    <h2 style="margin-top:18px">Báo động chi tiêu</h2>
    <div class="set"><span>Báo động khi chi trong tháng vượt</span><input id="aLimit" inputmode="numeric"></div>
    <label class="row" style="margin:6px 0;gap:10px"><input type="checkbox" id="aDebt" style="width:22px;height:22px"><span>Tính cả tiền trả nợ và đầu tư/tiết kiệm vào mức này</span></label>
-   <div class="sub">Có cảnh báo vàng khi chi tới 80% mức, cảnh báo đỏ khi vượt.</div>
+   <div class="sub">Khi chi trong tháng vừa vượt mức, app hiện bảng nhắc màu đỏ một lần duy nhất cho tháng đó.</div>
    <button class="btn pri" id="cfgSave" type="button" style="margin-top:8px">Lưu cài đặt</button>
    <span class="hint" id="cfgHint"></span>
   </div>
@@ -549,17 +550,12 @@ $('form').addEventListener('submit',e=>{
 function alertCfg(){const c=cfg();return {limit:Number(c.alertLimit)||20000000,incl:!!c.alertInclDebt}}
 function alarmSpend(ym){const T=monthTotals(ym),a=alertCfg();return a.incl?T.sp:T.sp-(T.bc.nonh||0)-(T.bc.nokl||0)-(T.bc.dautu||0)}
 const alarmIcon='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5"/></svg>';
-function drawAlarm(){
- const a=alertCfg(),v=alarmSpend(cur),el=$('alarm'),what=a.incl?'Tổng chi':'Chi tiêu (không tính trả nợ, đầu tư)';
- if(v>a.limit){el.className='alarm bad';el.innerHTML=alarmIcon+`<span>${what} ${mLabel(cur).toLowerCase()} đã vượt mức ${short(a.limit)}: ${short(v)}, lố ${short(v-a.limit)}</span>`;el.hidden=false}
- else if(v>=a.limit*0.8){el.className='alarm warn';el.innerHTML=alarmIcon+`<span>${what} đã tới ${Math.round(v/a.limit*100)}% mức ${short(a.limit)} – còn ${short(a.limit-v)}</span>`;el.hidden=false}
- else el.hidden=true;
-}
+function drawAlarm(){$('alarm').hidden=true}
 function checkAlarm(ym,before){
  const a=alertCfg(),after=alarmSpend(ym);
- const lv=x=>x>a.limit?2:x>=a.limit*0.8?1:0;
- if(lv(after)<=lv(before)||lv(after)===0) return;
- const over=lv(after)===2;
+ if(!(after>a.limit&&before<=a.limit)) return;
+ const key='alarmShown:'+ym; try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+ const over=true;
  $('aTitle').textContent=over?'Vượt mức chi tiêu!':'Sắp chạm mức chi tiêu';
  $('aNum').textContent=fmt(after)+' ₫';
  $('aText').textContent=over?`Chi tiêu ${mLabel(ym).toLowerCase()} đã vượt mức ${fmt(a.limit)} ₫ (lố ${fmt(after-a.limit)} ₫).${a.incl?'':' Chưa tính tiền trả nợ và đầu tư.'} Cân nhắc dừng các khoản không cần thiết đến cuối tháng.`:`Bạn đã dùng ${Math.round(after/a.limit*100)}% mức ${fmt(a.limit)} ₫ của ${mLabel(ym).toLowerCase()}. Chỉ còn ${fmt(a.limit-after)} ₫.`;
